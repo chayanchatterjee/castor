@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to CASTOR will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project follows [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Initial installable package scaffold.
+- Apache-2.0 licensing and upstream attribution.
+- Reproducibility, documentation, configuration, and cluster-script structure.
+
+## [0.1.0] - Unreleased
+
+- First planned public release of the CASTOR pipeline.

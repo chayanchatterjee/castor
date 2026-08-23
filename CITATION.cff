@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use CASTOR, please cite the software and accompanying paper."
+title: "CASTOR"
+type: software
+version: 0.1.0
+authors:
+  - family-names: "Chatterjee"
+    given-names: "Chayan"
+license: Apache-2.0
+preferred-citation:
+  type: article
+  title: "A Fast and Scalable Transformer Pipeline for Binary Black Hole Detection"
+  authors:
+    - family-names: "Chatterjee"
+      given-names: "Chayan"
+    - family-names: "Petulante"
+      given-names: "Abigail"
+    - family-names: "Fu"
+      given-names: "Haowei"
+    - family-names: "Hu"
+      given-names: "Yang"
+    - family-names: "Lau"
+      given-names: "Roy"
+    - family-names: "Jani"
+      given-names: "Karan"
+  year: 2026

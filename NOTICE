@@ -1,0 +1,15 @@
+CASTOR
+Copyright 2025-2026 Chayan Chatterjee
+
+CASTOR includes modified software derived from the MLGWSC-1 project:
+https://github.com/gwastro/ml-mock-data-challenge-1
+
+The MLGWSC-1 software is distributed under the Apache License,
+Version 2.0. Adapted components include dataset generation, segment
+handling, and sensitive-distance evaluation utilities.
+
+The pregenerated training-data generator is based on original work by
+Ondřej Zelenka. CASTOR modifications are copyright Chayan Chatterjee.
+
+Modified source files retain appropriate attribution and modification
+notices.
