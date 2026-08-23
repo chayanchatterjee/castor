@@ -7,11 +7,11 @@ import torch
 
 
 def _validate_binary_logits(shape: tuple[int, ...]) -> None:
-    """Require the paper-consistent noise/signal class dimension."""
+    """Require the paper-consistent signal/noise class dimension."""
     if not shape or shape[-1] != 2:
         raise ValueError(
             "CASTOR ranking statistics require exactly two logits: "
-            "noise followed by signal."
+            "signal followed by noise."
         )
 
 
@@ -20,12 +20,12 @@ def signal_log_odds_from_logits_torch(
 ) -> torch.Tensor:
     """Return the signal-versus-noise log-odds from binary logits.
 
-    The class ordering is ``[noise, signal]``. For two classes, the
+    The class ordering is ``[signal, noise]``. For two classes, the
     numerically stable log-odds reduce exactly to the difference between
     the signal and noise logits.
     """
     _validate_binary_logits(tuple(logits.shape))
-    return logits[..., 1] - logits[..., 0]
+    return logits[..., 0] - logits[..., 1]
 
 
 def signal_log_odds_from_logits_numpy(
@@ -35,7 +35,7 @@ def signal_log_odds_from_logits_numpy(
     logits = np.asarray(logits)
     _validate_binary_logits(logits.shape)
 
-    return (logits[..., 1] - logits[..., 0]).astype(
+    return (logits[..., 0] - logits[..., 1]).astype(
         np.float32,
         copy=False,
     )

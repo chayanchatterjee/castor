@@ -19,7 +19,7 @@ def test_binary_signal_log_odds_is_logit_difference():
 
     result = signal_log_odds_from_logits_torch(logits)
 
-    torch.testing.assert_close(result, logits[:, 1] - logits[:, 0])
+    torch.testing.assert_close(result, logits[:, 0] - logits[:, 1])
 
 
 def test_signal_log_odds_remains_finite_for_extreme_logits():
@@ -32,7 +32,7 @@ def test_signal_log_odds_remains_finite_for_extreme_logits():
     assert torch.isfinite(result).all()
     torch.testing.assert_close(
         result,
-        torch.tensor([-2000.0, 2000.0]),
+        torch.tensor([2000.0, -2000.0]),
     )
 
 

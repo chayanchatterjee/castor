@@ -3,6 +3,8 @@ import torch
 from torch import nn
 
 from castor_gw.models.castor import (
+    CLASS_INDEX,
+    CLASS_NAMES,
     AttnPool,
     TDEncoder,
     TDSiameseModel,
@@ -16,6 +18,8 @@ def model():
 
 
 def test_default_architecture_contract(model):
+    assert CLASS_NAMES == ("signal", "gauss_noise")
+    assert CLASS_INDEX == {"signal": 0, "gauss_noise": 1}
     assert model.n_detectors == 2
     assert model.sample_rate == 2048
     assert model.kernel_size == 2048

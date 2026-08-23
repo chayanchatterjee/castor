@@ -7,7 +7,10 @@ from collections.abc import Sequence
 import torch
 from torch import nn
 
-CLASS_NAMES = ("noise", "signal")
+CLASS_NAMES = ("signal", "gauss_noise")
+CLASS_INDEX = {
+    name: index for index, name in enumerate(CLASS_NAMES)
+}
 NUM_CLASSES = len(CLASS_NAMES)
 
 
