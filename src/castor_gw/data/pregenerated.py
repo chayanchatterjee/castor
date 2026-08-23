@@ -246,7 +246,7 @@ class PregeneratedPairDataset(
         return waveforms, noises
 
     def _subsample(self, values: np.ndarray) -> np.ndarray:
-        count = max(1, int(round(values.shape[0] * self.fraction)))
+        count = max(1, round(values.shape[0] * self.fraction))
         indices = np.sort(
             self._subset_rng.choice(values.shape[0], size=count, replace=False)
         )
