@@ -79,3 +79,41 @@ sbatch \
 
 The paper training run disabled EMA and input instance normalization, so the
 template explicitly selects raw weights and disables that normalization.
+
+## MLGWSC-1 ds3 and ds4 evaluation
+
+Four production templates cover the foreground and background files for
+datasets 3 and 4. They use the validated paper settings: raw weights, disabled
+input instance normalization, scale 32, score threshold 2.0, cluster threshold
+0.35, seed 2026, and no time slides. The supplied background files provide the
+background evaluation directly.
+
+Set the production checkpoint once in the submission shell:
+
+```bash
+export CASTOR_CHECKPOINT=/path/to/production/best.pt
+```
+
+Submit the four independent jobs with:
+
+```bash
+sbatch scripts/slurm/evaluate_castor_ds3_fg.slurm
+sbatch scripts/slurm/evaluate_castor_ds3_bg.slurm
+sbatch scripts/slurm/evaluate_castor_ds4_fg.slurm
+sbatch scripts/slurm/evaluate_castor_ds4_bg.slurm
+```
+
+The templates default to the validated cluster input and output filenames.
+The following variables can override those defaults for a different cluster
+layout or a non-destructive test run:
+
+- `CASTOR_REPOSITORY`
+- `CASTOR_CONTAINER`
+- `CASTOR_RESULTS_DIRECTORY`
+- `CASTOR_CHECKPOINT` (required)
+- `CASTOR_INPUT`
+- `CASTOR_OUTPUT`
+- `CASTOR_CACHE`
+
+Each job uses `--force`, so its selected output and cache paths are replaced.
+Use distinct override paths when testing a new checkpoint.
