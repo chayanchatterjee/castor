@@ -4,9 +4,35 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping, Sequence
+from numbers import Integral, Real
 from typing import Any, Literal
 
-from castor_gw.reproducibility import load_torch_checkpoint
+from castor_gw.reproducibility import (
+    canonical_json,
+    load_torch_checkpoint,
+)
+
+CHECKPOINT_SCHEMA_VERSION = 3
+
+RESUME_REQUIRED_KEYS = frozenset(
+    {
+        "best_metric",
+        "checkpoint_schema_version",
+        "dataset_manifest",
+        "epoch",
+        "global_step",
+        "inference_weights",
+        "model_state_dict",
+        "optimizer_state_dict",
+        "rng_state",
+        "scheduler_state_dict",
+        "training_config",
+    }
+)
+
+_REQUIRED_RNG_KEYS = frozenset(
+    {"python", "numpy", "torch_cpu"}
+)
 
 WeightPolicy = Literal["auto", "raw", "ema"]
 ResolvedWeightPolicy = Literal["raw", "ema"]
@@ -179,12 +205,188 @@ def resolve_weight_policy(
     return resolved[0]
 
 
+def validate_resume_checkpoint(
+    checkpoint: Mapping[str, Any],
+    *,
+    expected_training_config: Mapping[str, Any],
+    expected_dataset_manifest: Mapping[str, Any],
+    use_ema: bool,
+) -> None:
+    """Validate every state required for an exact training resume."""
+    missing = sorted(RESUME_REQUIRED_KEYS - set(checkpoint))
+    if missing:
+        raise KeyError(
+            "Exact resume checkpoint is missing required keys: "
+            + ", ".join(missing)
+        )
+
+    schema_version = checkpoint["checkpoint_schema_version"]
+    if schema_version != CHECKPOINT_SCHEMA_VERSION:
+        raise ValueError(
+            "Unsupported checkpoint schema version: "
+            f"expected {CHECKPOINT_SCHEMA_VERSION}, "
+            f"received {schema_version!r}."
+        )
+
+    saved_config = checkpoint["training_config"]
+    saved_manifest = checkpoint["dataset_manifest"]
+    rng_state = checkpoint["rng_state"]
+
+    for name, value in (
+        ("training_config", saved_config),
+        ("dataset_manifest", saved_manifest),
+        ("rng_state", rng_state),
+        ("model_state_dict", checkpoint["model_state_dict"]),
+        ("optimizer_state_dict", checkpoint["optimizer_state_dict"]),
+        ("scheduler_state_dict", checkpoint["scheduler_state_dict"]),
+    ):
+        if not isinstance(value, Mapping):
+            raise TypeError(f"Checkpoint {name} must be a mapping.")
+
+    missing_rng = sorted(_REQUIRED_RNG_KEYS - set(rng_state))
+    if missing_rng:
+        raise KeyError(
+            "Exact resume RNG state is missing required keys: "
+            + ", ".join(missing_rng)
+        )
+
+    expected_use_ema = expected_training_config.get("use_ema")
+    saved_use_ema = saved_config.get("use_ema")
+    if not isinstance(expected_use_ema, bool):
+        raise TypeError(
+            "Expected training configuration must declare boolean use_ema."
+        )
+    if not isinstance(saved_use_ema, bool):
+        raise TypeError(
+            "Checkpoint training configuration must declare boolean use_ema."
+        )
+    if expected_use_ema != use_ema:
+        raise ValueError(
+            "Requested EMA mode differs from the expected training "
+            "configuration."
+        )
+
+    if canonical_json(saved_config) != canonical_json(
+        expected_training_config
+    ):
+        raise ValueError(
+            "Checkpoint training configuration differs from this run."
+        )
+
+    if canonical_json(saved_manifest) != canonical_json(
+        expected_dataset_manifest
+    ):
+        raise ValueError(
+            "Checkpoint input dataset identity differs from this run."
+        )
+
+    expected_policy = "ema" if use_ema else "raw"
+    if checkpoint["inference_weights"] != expected_policy:
+        raise ValueError(
+            "Checkpoint inference-weight declaration is inconsistent "
+            f"with training: expected {expected_policy!r}, received "
+            f"{checkpoint['inference_weights']!r}."
+        )
+
+    if use_ema and "ema_model_state_dict" not in checkpoint:
+        raise KeyError(
+            "EMA training requires a complete ema_model_state_dict."
+        )
+    if use_ema and not isinstance(
+        checkpoint["ema_model_state_dict"], Mapping
+    ):
+        raise TypeError(
+            "Checkpoint ema_model_state_dict must be a mapping."
+        )
+
+    for name in ("epoch", "global_step"):
+        value = checkpoint[name]
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, Integral)
+            or value < 0
+        ):
+            raise ValueError(
+                f"Checkpoint {name} must be a non-negative integer."
+            )
+
+    best_metric = checkpoint["best_metric"]
+    if isinstance(best_metric, bool) or not isinstance(best_metric, Real):
+        raise TypeError(
+            "Checkpoint best_metric must be a real number."
+        )
+
+
+def build_checkpoint_payload(
+    *,
+    model_state_dict: Mapping[str, Any],
+    optimizer_state_dict: Mapping[str, Any],
+    scheduler_state_dict: Mapping[str, Any],
+    rng_state: Mapping[str, Any],
+    training_config: Mapping[str, Any],
+    dataset_manifest: Mapping[str, Any],
+    epoch: int,
+    global_step: int,
+    best_metric: Real,
+    ema_model_state_dict: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build and validate a schema-3 resumable checkpoint payload."""
+    config = dict(training_config)
+    manifest = dict(dataset_manifest)
+    use_ema = config.get("use_ema")
+
+    if not isinstance(use_ema, bool):
+        raise TypeError(
+            "Training configuration must declare boolean use_ema."
+        )
+    if use_ema and ema_model_state_dict is None:
+        raise KeyError(
+            "EMA training requires a complete ema_model_state_dict."
+        )
+    if not use_ema and ema_model_state_dict is not None:
+        raise ValueError(
+            "Raw-only training must not supply EMA model weights."
+        )
+
+    payload: dict[str, Any] = {
+        "checkpoint_schema_version": CHECKPOINT_SCHEMA_VERSION,
+        "inference_weights": "ema" if use_ema else "raw",
+        "model_state_dict": dict(model_state_dict),
+        "optimizer_state_dict": dict(optimizer_state_dict),
+        "scheduler_state_dict": dict(scheduler_state_dict),
+        "rng_state": dict(rng_state),
+        "training_config": config,
+        "dataset_manifest": manifest,
+        "epoch": epoch,
+        "global_step": global_step,
+        "best_metric": best_metric,
+    }
+
+    if ema_model_state_dict is not None:
+        payload["ema_model_state_dict"] = dict(
+            ema_model_state_dict
+        )
+
+    validate_resume_checkpoint(
+        payload,
+        expected_training_config=config,
+        expected_dataset_manifest=manifest,
+        use_ema=use_ema,
+    )
+
+    return payload
+
+
 __all__ = [
+    "CHECKPOINT_SCHEMA_VERSION",
+    "RESUME_REQUIRED_KEYS",
     "ResolvedWeightPolicy",
     "WeightPolicy",
+    "build_checkpoint_payload",
     "ema_model_state",
     "normalize_state_dict",
     "raw_model_state",
     "resolve_weight_policy",
     "select_model_state",
+    "validate_resume_checkpoint",
 ]
