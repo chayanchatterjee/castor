@@ -1,5 +1,7 @@
 import importlib.util
 
+import h5py
+import numpy as np
 import pytest
 import torch
 
@@ -11,6 +13,9 @@ from castor_gw.data.ml4gw import (
     ml4gw_loader_seed,
     require_ml4gw,
 )
+from castor_gw.models import TDSiameseModel
+from castor_gw.reproducibility import seed_everything
+from castor_gw.training import CastorLoss
 from castor_gw.training.losses import estimate_merger_tokens
 
 
@@ -163,3 +168,65 @@ def test_online_augmentation_orchestration_matches_validated_source():
     torch.testing.assert_close(result.class_idx, expected_classes)
     torch.testing.assert_close(result.merger_token, expected_tokens)
     assert result.source == "ml4gw"
+
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("ml4gw") is None,
+    reason="Install castor-gw[training] to run the real ML4GW smoke test.",
+)
+def test_real_ml4gw_cpu_pipeline(tmp_path):
+    seed_everything(2026, deterministic=True)
+    config = ML4GWConfig(
+        batch_size=2,
+        steps_per_epoch=1,
+        reads_per_chunk=2,
+        waveform_probability=1.0,
+        mass_range=(10.0, 50.0),
+        snr_range=(7.0, 20.0),
+        seed=2026,
+        num_workers=0,
+        pin_memory=False,
+    )
+    sample_count = int(config.chunk_length * config.sample_rate) + 1
+    rng = np.random.default_rng(2026)
+    with h5py.File(tmp_path / "background.h5", "w") as output:
+        for ifo in config.ifos:
+            output.create_dataset(
+                ifo,
+                data=rng.normal(size=sample_count).astype(np.float32),
+                chunks=(min(sample_count, 16384),),
+            )
+
+    provider = ML4GWOnlineBatchProvider(
+        tmp_path,
+        n_tokens=64,
+        config=config,
+        device="cpu",
+    )
+    provider.start_epoch(0)
+    batch = provider()
+
+    assert batch.source == "ml4gw"
+    assert batch.strain.shape == (2, 2, 2048)
+    assert batch.class_idx.shape == (2, 2)
+    assert batch.merger_token.shape == (2, 2)
+    assert batch.strain.dtype == torch.float32
+    assert batch.class_idx.dtype == torch.long
+    assert torch.isfinite(batch.strain).all()
+    assert torch.equal(batch.class_idx, torch.zeros_like(batch.class_idx))
+    assert bool(((batch.merger_token >= 0) & (batch.merger_token < 64)).all())
+
+    model = TDSiameseModel(input_instance_norm=True).eval()
+    criterion = CastorLoss(n_tokens=model.n_tokens)
+    with torch.no_grad():
+        predictions = model(batch.strain)
+        loss, metrics = criterion(
+            predictions,
+            batch.class_idx,
+            batch.merger_token,
+        )
+
+    assert predictions["class_logits"].shape == (2, 2, 2)
+    assert predictions["frame_logits"].shape == (2, 2, 64)
+    assert torch.isfinite(loss)
+    assert all(np.isfinite(value) for value in metrics.values())
