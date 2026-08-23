@@ -42,6 +42,8 @@ checkpoints/
 
 # Generated datasets and inference products
 data/
+!src/castor_gw/data/
+!src/castor_gw/data/*.py
 artifacts/
 outputs/
 results/
