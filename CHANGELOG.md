@@ -10,6 +10,10 @@ and this project follows [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Initial installable package scaffold.
+- Packaged `castor-eval` continuous-data inference command.
+- Evaluator source identity in cache and output provenance.
+- Early detector-alignment, timing, sample-rate, and window validation.
+- Corrected O3b SLURM evaluation template and evaluation tests.
 - Apache-2.0 licensing and upstream attribution.
 - Reproducibility, documentation, configuration, and cluster-script structure.
 

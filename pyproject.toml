@@ -37,6 +37,7 @@ dependencies = [
 
 [project.scripts]
 castor-train = "castor_gw.cli.train:main"
+castor-eval = "castor_gw.cli.evaluate:main"
 
 [project.optional-dependencies]
 training = [
@@ -46,6 +47,9 @@ data = [
     "pycbc",
     "ligo-segments>=1.4",
     "requests>=2.32",
+]
+evaluation = [
+    "pycbc",
 ]
 plotting = [
     "matplotlib>=3.10",

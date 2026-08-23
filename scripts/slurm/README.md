@@ -65,3 +65,17 @@ Available variables are:
 
 Do not change training flags or dataset paths when resuming. The strict
 checkpoint validator rejects incompatible configuration or dataset identity.
+
+## O3b evaluation
+
+The evaluation template calls the packaged CASTOR evaluator and contains no
+legacy script names. Supply the three run-specific files and cache location:
+
+```bash
+sbatch \
+  --export=ALL,CASTOR_INPUT=/path/to/white_o3b.h5,CASTOR_OUTPUT=/path/to/triggers.h5,CASTOR_CHECKPOINT=/path/to/best.pt,CASTOR_CACHE=/path/to/cache.h5 \
+  scripts/slurm/evaluate_castor_o3b.slurm
+```
+
+The paper training run disabled EMA and input instance normalization, so the
+template explicitly selects raw weights and disables that normalization.

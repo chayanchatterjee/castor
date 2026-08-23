@@ -48,6 +48,7 @@ def test_package_registers_castor_train_entry_point():
         project = tomllib.load(stream)["project"]
 
     assert project["scripts"]["castor-train"] == "castor_gw.cli.train:main"
+    assert project["scripts"]["castor-eval"] == "castor_gw.cli.evaluate:main"
 
 
 @pytest.mark.skipif(
