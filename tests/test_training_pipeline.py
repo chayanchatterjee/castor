@@ -13,6 +13,7 @@ from castor_gw.training import (
     CastorTrainer,
     LinearPregeneratedCurriculum,
     TrainerConfig,
+    TrainingBatch,
 )
 
 
@@ -280,3 +281,44 @@ def test_trainer_requires_online_provider_when_curriculum_selects_it(
 
     with pytest.raises(RuntimeError, match="online batch provider"):
         trainer.train_epoch()
+
+
+def test_trainer_starts_online_provider_for_each_epoch(loader_factory):
+    class FakeOnlineProvider:
+        def __init__(self):
+            self.epochs = []
+
+        def start_epoch(self, epoch):
+            self.epochs.append(epoch)
+
+        def to_config(self):
+            return {"kind": "fake-online"}
+
+        def __call__(self):
+            return TrainingBatch(
+                strain=torch.ones(2, 2, 8),
+                class_idx=torch.zeros(2, 2, dtype=torch.long),
+                merger_token=torch.ones(2, 2, dtype=torch.long),
+                source="ml4gw",
+            )
+
+    provider = FakeOnlineProvider()
+    trainer = CastorTrainer(
+        TinyCastor(),
+        config=TrainerConfig(
+            max_epochs=2,
+            steps_per_epoch=1,
+            use_ema=False,
+        ),
+        curriculum=LinearPregeneratedCurriculum(enabled=False),
+        pregenerated_loaders=loader_factory,
+        online_batch_provider=provider,
+        dataset_manifest={"pregen": {}, "ml4gw": {}},
+        device="cpu",
+    )
+
+    trainer.train_epoch()
+    trainer.train_epoch()
+
+    assert provider.epochs == [0, 1]
+    assert trainer.training_config["online_source"] == {"kind": "fake-online"}

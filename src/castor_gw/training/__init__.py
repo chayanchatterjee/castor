@@ -33,10 +33,10 @@ __all__ = [
 def __getattr__(name: str) -> Any:
     """Load the integrated trainer lazily to avoid data/training cycles."""
     if name in {"CastorTrainer", "TrainerConfig", "TrainingBatch"}:
+        from castor_gw.data.batches import TrainingBatch
         from castor_gw.training.trainer import (
             CastorTrainer,
             TrainerConfig,
-            TrainingBatch,
         )
 
         exports = {

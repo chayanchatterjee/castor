@@ -35,6 +35,9 @@ dependencies = [
     "tqdm>=4.64",
 ]
 
+[project.scripts]
+castor-train = "castor_gw.cli.train:main"
+
 [project.optional-dependencies]
 training = [
     "ml4gw>=0.7.4,<0.8",

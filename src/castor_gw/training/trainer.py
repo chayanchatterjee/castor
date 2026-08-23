@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from numbers import Integral, Real
 from pathlib import Path
@@ -16,6 +16,7 @@ from castor_gw.checkpoints import (
     build_checkpoint_payload,
     validate_resume_checkpoint,
 )
+from castor_gw.data.batches import TrainingBatch
 from castor_gw.data.loaders import PregeneratedLoaderFactory
 from castor_gw.data.pregenerated import (
     PreparedPregeneratedBatch,
@@ -82,19 +83,6 @@ class TrainerConfig:
             raise ValueError("one_cycle_pct_start must be between zero and one.")
 
 
-@dataclass(frozen=True, slots=True)
-class TrainingBatch:
-    """Model-ready strain and supervision from any training source."""
-
-    strain: torch.Tensor
-    class_idx: torch.Tensor
-    merger_token: torch.Tensor
-    source: str
-
-
-OnlineBatchProvider = Callable[[], TrainingBatch]
-
-
 class CastorTrainer:
     """Train CASTOR while preserving exact resumability and EMA semantics."""
 
@@ -106,7 +94,7 @@ class CastorTrainer:
         curriculum: LinearPregeneratedCurriculum,
         dataset_manifest: Mapping[str, Any],
         pregenerated_loaders: PregeneratedLoaderFactory | None = None,
-        online_batch_provider: OnlineBatchProvider | None = None,
+        online_batch_provider: Any | None = None,
         online_source_config: Mapping[str, Any] | None = None,
         checkpoint_directory: str | Path | None = None,
         device: str | torch.device = "cpu",
@@ -117,7 +105,13 @@ class CastorTrainer:
         self.dataset_manifest = dict(dataset_manifest)
         self.pregenerated_loaders = pregenerated_loaders
         self.online_batch_provider = online_batch_provider
-        self.online_source_config = dict(online_source_config or {})
+        provider_config = {}
+        if online_batch_provider is not None and hasattr(
+            online_batch_provider, "to_config"
+        ):
+            provider_config = dict(online_batch_provider.to_config())
+        provider_config.update(online_source_config or {})
+        self.online_source_config = provider_config
         self.device = torch.device(device)
         self.checkpoint_directory = (
             Path(checkpoint_directory)
@@ -246,6 +240,12 @@ class CastorTrainer:
         """Run the configured number of optimizer steps for one epoch."""
         if self.current_epoch >= self.config.max_epochs:
             raise RuntimeError("Training has already reached max_epochs.")
+        if self.online_batch_provider is not None:
+            if not hasattr(self.online_batch_provider, "start_epoch"):
+                raise TypeError(
+                    "online batch provider must implement start_epoch(epoch)."
+                )
+            self.online_batch_provider.start_epoch(self.current_epoch)
         if self.pregenerated_loaders is not None:
             loader = self.pregenerated_loaders.training(self.current_epoch)
             self._pregenerated_loader = loader
