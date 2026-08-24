@@ -6,22 +6,28 @@ training, continuous-data inference, and sensitivity evaluation.
 
 .. note::
 
-   CASTOR is under active development. The first public release will document
-   the workflow used for the accompanying analysis.
+   CASTOR is under active development. Interfaces may change before the first
+   stable release.
 
 .. grid:: 1 2 2 2
    :gutter: 3
 
    .. grid-item-card:: Installation
+      :link: installation
+      :link-type: doc
 
-      Install the current development version from a local clone with
-      ``python -m pip install -e .``.
+      Choose a PyTorch build and install CASTOR and its optional scientific
+      dependencies.
 
    .. grid-item-card:: Command-line tools
+      :link: quickstart
+      :link-type: doc
 
-      CASTOR provides the ``castor-train`` and ``castor-eval`` commands.
+      Start with the ``castor-train`` and ``castor-eval`` workflows.
 
    .. grid-item-card:: Reproducibility
+      :link: reproducibility
+      :link-type: doc
 
       Training checkpoints record configuration, dataset identities, random
       number generator states, optimizer state, and scheduler state.
@@ -31,6 +37,27 @@ training, continuous-data inference, and sensitivity evaluation.
       :link-type: doc
 
       Browse documentation generated from the packaged Python API.
+
+.. toctree::
+   :maxdepth: 2
+   :caption: User guide
+   :hidden:
+
+   installation
+   quickstart
+   data
+   training
+   evaluation
+   plotting
+   cluster
+   reproducibility
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Project
+   :hidden:
+
+   release
 
 .. toctree::
    :maxdepth: 2

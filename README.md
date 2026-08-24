@@ -1,5 +1,9 @@
 # CASTOR
 
+[![CI](https://github.com/chayanchatterjee/castor/actions/workflows/ci.yml/badge.svg)](https://github.com/chayanchatterjee/castor/actions/workflows/ci.yml)
+[![Documentation Status](https://readthedocs.org/projects/castor/badge/?version=latest)](https://castor.readthedocs.io/en/latest/?badge=latest)
+[![License](https://img.shields.io/github/license/chayanchatterjee/castor)](LICENSE)
+
 CASTOR is a transformer-based pipeline for gravitational-wave detection,
 training, inference, and sensitivity evaluation.
 
@@ -8,26 +12,48 @@ training, inference, and sensitivity evaluation.
 
 ## Installation
 
+Choose and install the appropriate CPU, CUDA, or ROCm build of PyTorch for
+your platform before installing CASTOR. This prevents a CPU-only Linux
+environment from downloading an unintended CUDA runtime. Then install the
+released package with:
+
 ```bash
-pip install castor-gw
+python -m pip install castor-gw
 ```
 
-Development installation:
+Until the first package release is available on PyPI, install from a clone:
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/chayanchatterjee/castor.git
 cd castor
 python -m pip install -e .
 ```
 
-Install PyCBC support for whitening and continuous-data evaluation with:
+Install the scientific extras needed by a workflow with:
 
 ```bash
-python -m pip install -e ".[evaluation]"
+python -m pip install -e ".[training]"   # ML4GW online training
+python -m pip install -e ".[evaluation]" # PyCBC whitening
+python -m pip install -e ".[plotting]"   # plotting dependencies
 ```
 
-The installed commands are `castor-train` and `castor-eval`. Run
-`castor-eval --help` for the continuous-data inference options.
+Verify the installed commands with:
+
+```bash
+castor-train --help
+castor-eval --help
+```
+
+See the [documentation](https://castor.readthedocs.io/en/latest/) for the
+training, evaluation, cluster, data-format, and reproducibility guides.
+
+## Reproducibility
+
+The paper workflow uses 10--50 solar-mass component masses, 500 epochs,
+global seed 2026, deterministic validation, raw checkpoint weights, and a
+factor of 32 that reconciles the PyCBC and ML4GW whitening conventions.
+Checkpoints and evaluation caches record the configuration and input
+identities required to reject incompatible reuse.
 
 ## License
 

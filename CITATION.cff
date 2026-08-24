@@ -7,6 +7,8 @@ authors:
   - family-names: "Chatterjee"
     given-names: "Chayan"
 license: Apache-2.0
+repository-code: "https://github.com/chayanchatterjee/castor"
+url: "https://castor.readthedocs.io/en/latest/"
 preferred-citation:
   type: article
   title: "A Fast and Scalable Transformer Pipeline for Binary Black Hole Detection"
