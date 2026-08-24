@@ -14,8 +14,9 @@
 
 set -euo pipefail
 
-castor_repository="${CASTOR_REPOSITORY:-/home/chattec/CASTOR}"
-castor_container="${CASTOR_CONTAINER:-/data/p_dsi/ligo/gw_container.simg}"
+castor_repository="${CASTOR_REPOSITORY:?Set CASTOR_REPOSITORY to the CASTOR checkout}"
+castor_container="${CASTOR_CONTAINER:?Set CASTOR_CONTAINER to the container image}"
+castor_bind_paths="${CASTOR_BIND_PATHS:-}"
 castor_input="${CASTOR_INPUT:?Set CASTOR_INPUT to the whitened O3b HDF5 file}"
 castor_output="${CASTOR_OUTPUT:?Set CASTOR_OUTPUT to the output HDF5 file}"
 castor_checkpoint="${CASTOR_CHECKPOINT:?Set CASTOR_CHECKPOINT to best.pt}"
@@ -42,11 +43,16 @@ else
     exit 2
 fi
 
-"$castor_runtime" exec \
-    --nv \
-    --bind "$castor_repository:$castor_repository" \
-    --bind /nobackup/user/chattec:/nobackup/user/chattec \
-    --bind /data/p_dsi/ligo:/data/p_dsi/ligo \
+castor_runtime_arguments=(
+    exec
+    --nv
+    --bind "$castor_repository:$castor_repository"
+)
+if [[ -n "$castor_bind_paths" ]]; then
+    castor_runtime_arguments+=(--bind "$castor_bind_paths")
+fi
+
+"$castor_runtime" "${castor_runtime_arguments[@]}" \
     "$castor_container" \
     env PYTHONPATH="$castor_repository/src" \
     python3 -m castor_gw.cli.evaluate \

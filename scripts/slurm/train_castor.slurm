@@ -14,11 +14,12 @@
 
 set -euo pipefail
 
-castor_repository="${CASTOR_REPOSITORY:-/home/chattec/CASTOR}"
-castor_container="${CASTOR_CONTAINER:-/data/p_dsi/ligo/gw_container.simg}"
-castor_pregenerated_directory="${CASTOR_PREGENERATED_DIRECTORY:-/nobackup/user/chattec/ML_MDC_dataset/train}"
-castor_ml4gw_directory="${CASTOR_ML4GW_DIRECTORY:-/data/p_dsi/ligo/chattec-dgx01/chattec/LIGO/ligo_data/ml4gw_data}"
-castor_checkpoint_directory="${CASTOR_CHECKPOINT_DIRECTORY:-/nobackup/user/chattec/castor_checkpoints}"
+castor_repository="${CASTOR_REPOSITORY:?Set CASTOR_REPOSITORY to the CASTOR checkout}"
+castor_container="${CASTOR_CONTAINER:?Set CASTOR_CONTAINER to the container image}"
+castor_pregenerated_directory="${CASTOR_PREGENERATED_DIRECTORY:?Set CASTOR_PREGENERATED_DIRECTORY to the training dataset}"
+castor_ml4gw_directory="${CASTOR_ML4GW_DIRECTORY:?Set CASTOR_ML4GW_DIRECTORY to the ML4GW background data}"
+castor_checkpoint_directory="${CASTOR_CHECKPOINT_DIRECTORY:?Set CASTOR_CHECKPOINT_DIRECTORY to a run-specific output directory}"
+castor_bind_paths="${CASTOR_BIND_PATHS:-}"
 castor_epochs_this_run="${CASTOR_EPOCHS_THIS_RUN:-500}"
 castor_resume_checkpoint="${CASTOR_RESUME_CHECKPOINT:-}"
 
@@ -51,6 +52,15 @@ else
     exit 2
 fi
 
+castor_runtime_arguments=(
+    exec
+    --nv
+    --bind "$castor_repository:$castor_repository"
+)
+if [[ -n "$castor_bind_paths" ]]; then
+    castor_runtime_arguments+=(--bind "$castor_bind_paths")
+fi
+
 castor_resume_arguments=()
 if [[ -n "$castor_resume_checkpoint" ]]; then
     if [[ ! -f "$castor_resume_checkpoint" ]]; then
@@ -74,11 +84,7 @@ echo "Checkpoints: $castor_checkpoint_directory"
 echo "Epochs requested in this job: $castor_epochs_this_run"
 echo "Resume checkpoint: ${castor_resume_checkpoint:-none}"
 
-"$castor_runtime" exec \
-    --nv \
-    --bind "$castor_repository:$castor_repository" \
-    --bind /nobackup/user/chattec:/nobackup/user/chattec \
-    --bind /data/p_dsi/ligo:/data/p_dsi/ligo \
+"$castor_runtime" "${castor_runtime_arguments[@]}" \
     "$castor_container" \
     env PYTHONPATH="$castor_repository/src" \
     python3 -c '
@@ -94,11 +100,7 @@ print("ML4GW module:", ml4gw.__file__)
 print("GPU:", torch.cuda.get_device_name(0))
 '
 
-"$castor_runtime" exec \
-    --nv \
-    --bind "$castor_repository:$castor_repository" \
-    --bind /nobackup/user/chattec:/nobackup/user/chattec \
-    --bind /data/p_dsi/ligo:/data/p_dsi/ligo \
+"$castor_runtime" "${castor_runtime_arguments[@]}" \
     "$castor_container" \
     env PYTHONPATH="$castor_repository/src" \
     python3 -m castor_gw.cli.train \
