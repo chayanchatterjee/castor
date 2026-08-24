@@ -23,11 +23,17 @@ Run the test suite and linter before submitting a change:
 
 ```bash
 pytest
-ruff check .
+ruff check src tests docs/source/conf.py
+make -C docs html SPHINXOPTS="-W --keep-going"
 ```
 
 Scientific changes should include regression tests demonstrating that they
 preserve or intentionally update the documented behavior.
+
+Documentation dependencies can be installed independently of the scientific
+runtime with `python -m pip install -r docs/requirements.txt`. Maintainers
+should follow the [release guide](https://castor.readthedocs.io/en/latest/release.html)
+when preparing a tagged release.
 
 ## Data and generated artifacts
 
