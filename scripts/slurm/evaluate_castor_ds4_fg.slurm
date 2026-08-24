@@ -14,9 +14,10 @@
 
 set -euo pipefail
 
-castor_repository="${CASTOR_REPOSITORY:-/home/chattec/CASTOR}"
-castor_container="${CASTOR_CONTAINER:-/data/p_dsi/ligo/gw_container.simg}"
-castor_results="${CASTOR_RESULTS_DIRECTORY:-/data/p_dsi/ligo/ML_MDC_results/GW-Whisper_IMBH_model}"
+castor_repository="${CASTOR_REPOSITORY:?Set CASTOR_REPOSITORY to the CASTOR checkout}"
+castor_container="${CASTOR_CONTAINER:?Set CASTOR_CONTAINER to the container image}"
+castor_results="${CASTOR_RESULTS_DIRECTORY:?Set CASTOR_RESULTS_DIRECTORY to the dataset and output directory}"
+castor_bind_paths="${CASTOR_BIND_PATHS:-}"
 castor_checkpoint="${CASTOR_CHECKPOINT:?Set CASTOR_CHECKPOINT to the production best.pt}"
 castor_input="${CASTOR_INPUT:-$castor_results/debug_white_ds4_fg_20Hz.hdf}"
 castor_output="${CASTOR_OUTPUT:-$castor_results/output_triggers_CASTOR_ds4_fg.hdf}"
@@ -43,11 +44,16 @@ else
     exit 2
 fi
 
-"$castor_runtime" exec \
-    --nv \
-    --bind "$castor_repository:$castor_repository" \
-    --bind /nobackup/user/chattec:/nobackup/user/chattec \
-    --bind /data/p_dsi/ligo:/data/p_dsi/ligo \
+castor_runtime_arguments=(
+    exec
+    --nv
+    --bind "$castor_repository:$castor_repository"
+)
+if [[ -n "$castor_bind_paths" ]]; then
+    castor_runtime_arguments+=(--bind "$castor_bind_paths")
+fi
+
+"$castor_runtime" "${castor_runtime_arguments[@]}" \
     "$castor_container" \
     env PYTHONPATH="$castor_repository/src" \
     python3 -m castor_gw.cli.evaluate \
