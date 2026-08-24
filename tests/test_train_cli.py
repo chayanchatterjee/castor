@@ -2,7 +2,11 @@ import importlib.util
 from pathlib import Path
 
 import pytest
-import tomllib
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10
+    import tomli as tomllib
 
 from castor_gw.cli.train import build_parser, main
 
