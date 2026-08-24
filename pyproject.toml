@@ -58,6 +58,9 @@ plotting = [
 docs = [
     "sphinx>=7",
     "sphinx-rtd-theme>=3",
+    "myst-parser>=3",
+    "sphinx-autoapi>=3",
+    "sphinx-design>=0.6",
 ]
 dev = [
     "pytest>=8",
