@@ -1,0 +1,162 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  quality:
+    name: Code quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install development dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run Ruff
+        run: python -m ruff check src tests
+
+      - name: Check patch formatting
+        run: git diff --check HEAD^ HEAD
+
+  core-tests:
+    name: Core tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version:
+          - "3.10"
+          - "3.11"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install core and test dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run core test suite
+        run: python -m pytest -q
+
+  training-integration:
+    name: ML4GW training integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up cluster Python version
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install training dependencies
+        run: python -m pip install -e ".[training,dev]"
+
+      - name: Run ML4GW and training tests
+        run: >-
+          python -m pytest -q
+          tests/test_ml4gw_provider.py
+          tests/test_training_pipeline.py
+          tests/test_train_cli.py
+
+  evaluation-integration:
+    name: PyCBC evaluation integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up cluster Python version
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install evaluation dependencies
+        run: python -m pip install -e ".[evaluation,dev]"
+
+      - name: Run PyCBC and evaluation tests
+        run: >-
+          python -m pytest -q
+          tests/test_preprocessing.py
+          tests/test_evaluation.py
+
+  package:
+    name: Build and inspect package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install build dependencies
+        run: python -m pip install -e ".[dev]" twine
+
+      - name: Build distributions
+        run: python -m build
+
+      - name: Check distribution metadata
+        run: python -m twine check dist/*
+
+      - name: Install the built wheel
+        run: |
+          python -m pip uninstall -y castor-gw
+          python -m pip install --no-deps dist/*.whl
+
+      - name: Test installed package and commands
+        run: |
+          python -c "import castor_gw; print(castor_gw.__version__)"
+          castor-train --help > /dev/null
+          castor-eval --help > /dev/null
+
+      - name: Upload distributions
+        uses: actions/upload-artifact@v7
+        with:
+          name: castor-distributions
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
