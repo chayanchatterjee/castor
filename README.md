@@ -2,13 +2,14 @@
 
 [![CI](https://github.com/chayanchatterjee/castor/actions/workflows/ci.yml/badge.svg)](https://github.com/chayanchatterjee/castor/actions/workflows/ci.yml)
 [![Documentation Status](https://readthedocs.org/projects/castor/badge/?version=latest)](https://castor.readthedocs.io/en/latest/?badge=latest)
+[![PyPI](https://img.shields.io/pypi/v/castor-gw)](https://pypi.org/project/castor-gw/)
 [![License](https://img.shields.io/github/license/chayanchatterjee/castor)](LICENSE)
 
 CASTOR is a transformer-based pipeline for gravitational-wave detection,
 training, inference, and sensitivity evaluation.
 
-> The package is currently under development. The initial public release
-> will reproduce the analysis described in the accompanying paper.
+> CASTOR is under active development. Version 0.1.0 packages the analysis
+> workflow described in the accompanying paper.
 
 ## Installation
 
@@ -21,7 +22,7 @@ released package with:
 python -m pip install castor-gw
 ```
 
-Until the first package release is available on PyPI, install from a clone:
+For an editable development installation, install from a clone:
 
 ```bash
 git clone https://github.com/chayanchatterjee/castor.git

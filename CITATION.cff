@@ -3,6 +3,7 @@ message: "If you use CASTOR, please cite the software and accompanying paper."
 title: "CASTOR"
 type: software
 version: 0.1.0
+date-released: 2026-08-24
 authors:
   - family-names: "Chatterjee"
     given-names: "Chayan"

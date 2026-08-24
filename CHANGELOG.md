@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-08-24
+
 ### Added
 
 - Initial installable package scaffold.
@@ -24,6 +26,5 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - Apache-2.0 licensing and upstream attribution.
 - Reproducibility, documentation, configuration, and cluster-script structure.
 
-## [0.1.0] - Unreleased
-
-- First planned public release of the CASTOR pipeline.
+[Unreleased]: https://github.com/chayanchatterjee/castor/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/chayanchatterjee/castor/releases/tag/v0.1.0
